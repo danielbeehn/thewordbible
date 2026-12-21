@@ -38,11 +38,13 @@ function renderChapter(){let book=BIBLE[bookIndex],ch=book.chapters[chapterIndex
 $("bookSelect").value=bookIndex;$("chapterSelect").innerHTML=book.chapters.map((c,i)=>`<option value="${i}">${c.number}</option>`).join("");$("chapterSelect").value=chapterIndex;
 let isOld=bookIndex<39;$("testamentLabel").textContent=isOld?"OLD TESTAMENT":"NEW TESTAMENT";$("chapterTitle").innerHTML=`${esc(book.name)} <span>${ch.number}</span>`;$("breadcrumb").innerHTML=`${isOld?"Old Testament":"New Testament"} <span>/</span> ${esc(book.name)} <span>/</span> Chapter ${ch.number}`;
 $("chapterPosition").textContent=`${ch.number} of ${book.chapters.length}`;$("prevChapter").disabled=$("prevChapterBottom").disabled=bookIndex===0&&chapterIndex===0;$("nextChapter").disabled=$("nextChapterBottom").disabled=bookIndex===BIBLE.length-1&&chapterIndex===book.chapters.length-1;
-$("verses").innerHTML=ch.verses.map((v,i)=>{let ref=`${book.name} ${ch.number}:${i+1}`,hl=highlights[ref]||"",note=notes.find(x=>x.ref===ref),expanded=inlineNoteRef===ref,prev=i>0?highlights[`${book.name} ${ch.number}:${i}`]||"": "",next=i<ch.verses.length-1?highlights[`${book.name} ${ch.number}:${i+2}`]||"": "",samePrev=!!hl&&hl===prev,sameNext=!!hl&&hl===next,runClass=hl?(samePrev?(sameNext?"highlight-middle":"highlight-last"):(sameNext?"highlight-first":"highlight-single")):"";return `<span class="verse ${hl?`highlight-${hl}`:""} ${runClass} ${selectedRefs.includes(ref)?"selected":""}" data-verse="${i+1}" data-ref="${esc(ref)}"><sup class="verse-num">${i+1}</sup>${esc(v)}${note?`<button type="button" class="note-indicator" data-note-toggle="${esc(ref)}" title="View verse note" aria-label="View note for ${esc(ref)}">✎</button>`:""}${expanded&&note?`<span class="note-popover" role="dialog"><span class="inline-note-label">VERSE NOTE</span><span class="inline-note-text">${esc(note.text)}</span><span class="inline-note-actions"><button type="button" class="mini-tool" data-note-edit="${esc(note.id)}">Edit note</button><button type="button" class="mini-tool" data-note-close="${esc(ref)}">Close</button></span></span>`:""}${i<ch.verses.length-1?"&#32;":""}</span>`}).join("");
+$("verses").innerHTML=ch.verses.map((v,i)=>{let ref=`${book.name} ${ch.number}:${i+1}`,hl=highlights[ref]||"",note=notes.find(x=>x.ref===ref),expanded=inlineNoteRef===ref,prev=i>0?highlights[`${book.name} ${ch.number}:${i}`]||"": "",next=i<ch.verses.length-1?highlights[`${book.name} ${ch.number}:${i+2}`]||"": "",samePrev=!!hl&&hl===prev,sameNext=!!hl&&hl===next,runClass=hl?(samePrev?(sameNext?"highlight-middle":"highlight-last"):(sameNext?"highlight-first":"highlight-single")):"";return `<span class="verse ${hl?`highlight-${hl}`:""} ${runClass} ${selectedRefs.includes(ref)?"selected":""}" data-verse="${i+1}" data-ref="${esc(ref)}"><sup class="verse-num">${i+1}</sup>${esc(v)}${note?`<button type="button" class="note-indicator" data-note-toggle="${esc(ref)}" title="View verse note" aria-label="View note for ${esc(ref)}">✎</button>`:""}${expanded&&note?`<span class="note-modal-backdrop" data-note-backdrop="${esc(ref)}"><span class="note-modal" role="dialog" aria-modal="true" aria-label="Verse note"><span class="note-modal-head"><span class="inline-note-label">VERSE NOTE</span><button type="button" class="note-modal-x" data-note-close="${esc(ref)}" aria-label="Close note">×</button></span><span class="note-modal-reference">${esc(ref)}</span><span class="inline-note-text">${esc(note.text)}</span><span class="note-modal-actions"><button type="button" class="mini-tool" data-note-edit="${esc(note.id)}">Edit note</button><button type="button" class="mini-tool note-delete" data-note-delete="${esc(note.id)}">Delete note</button><button type="button" class="mini-tool" data-note-close="${esc(ref)}">Close</button></span></span></span>`:""}${i<ch.verses.length-1?"&#32;":""}</span>`}).join("");
 $("verses").querySelectorAll(".verse").forEach(el=>el.addEventListener("click",e=>{if(e.target.closest("button"))return;selectVerse(el,e)}));
 $("verses").querySelectorAll("[data-note-toggle]").forEach(b=>b.onclick=e=>{e.stopPropagation();inlineNoteRef=inlineNoteRef===b.dataset.noteToggle?null:b.dataset.noteToggle;renderChapter()});
 $("verses").querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=e=>{e.stopPropagation();let n=notes.find(x=>x.id===b.dataset.noteEdit);if(n)openNote(n.ref,n.text)});
 $("verses").querySelectorAll("[data-note-close]").forEach(b=>b.onclick=e=>{e.stopPropagation();inlineNoteRef=null;renderChapter()});
+$("verses").querySelectorAll("[data-note-backdrop]").forEach(b=>b.onclick=e=>{if(e.target===b){inlineNoteRef=null;renderChapter()}});
+$("verses").querySelectorAll("[data-note-delete]").forEach(b=>b.onclick=e=>{e.stopPropagation();let id=b.dataset.noteDelete;notes=notes.filter(n=>n.id!==id);store.set("notes",notes);inlineNoteRef=null;updateCounts();renderChapter();toast("Note deleted")});
 document.querySelectorAll(".book-link").forEach(b=>b.classList.toggle("active",+b.dataset.book===bookIndex));
 store.set("position",{book:bookIndex,chapter:chapterIndex});recent.unshift({book:bookIndex,chapter:chapterIndex});recent=recent.filter((x,i,a)=>a.findIndex(y=>y.book===x.book&&y.chapter===x.chapter)===i).slice(0,12);store.set("recent",recent);
 }
@@ -50,15 +52,26 @@ function move(dir){let b=bookIndex,c=chapterIndex+dir;if(c<0){if(b===0)return;b-
 function selectVerse(el,event,preserveSelection=false){
  let ref=el.dataset.ref,number=+el.dataset.verse,book=BIBLE[bookIndex],ch=book.chapters[chapterIndex];
  if(preserveSelection){/* retain the current multi-verse selection */}
- else if(event?.shiftKey&&selectionAnchor){
+ else if(!event?.shiftKey&&!(event?.ctrlKey||event?.metaKey)&&selectedRefs.includes(ref)){
+   selectedRefs=selectedRefs.filter(x=>x!==ref);
+   selectedVerse=selectedRefs.length?selectedRefs[selectedRefs.length-1]:null;
+   selectionAnchor=selectedVerse;
+   $("verses").querySelectorAll(".verse-tools").forEach(x=>x.remove());
+   $("verses").querySelectorAll(".verse").forEach(x=>x.classList.toggle("selected",selectedRefs.includes(x.dataset.ref)));
+   if(!selectedRefs.length)return;
+   let remaining=document.querySelector(`[data-ref="${CSS.escape(selectedVerse)}"]`);
+   if(remaining)selectVerse(remaining,{},true);
+   return;
+ }else if(event?.shiftKey&&selectionAnchor){
    let anchorEl=document.querySelector(`[data-ref="${CSS.escape(selectionAnchor)}"]`),anchor=anchorEl?+anchorEl.dataset.verse:number;
    let lo=Math.min(anchor,number),hi=Math.max(anchor,number);
    selectedRefs=Array.from({length:hi-lo+1},(_,i)=>`${book.name} ${ch.number}:${lo+i}`);
  }else if(event&&(event.ctrlKey||event.metaKey)){
    selectedRefs=selectedRefs.includes(ref)?selectedRefs.filter(x=>x!==ref):[...selectedRefs,ref];
-   selectionAnchor=ref;
+   selectionAnchor=selectedRefs.length?ref:null;
+   if(!selectedRefs.length){selectedVerse=null;$("verses").querySelectorAll(".verse-tools").forEach(x=>x.remove());$("verses").querySelectorAll(".verse").forEach(x=>x.classList.remove("selected"));return;}
  }else{selectedRefs=[ref];selectionAnchor=ref}
- selectedVerse=ref;
+ selectedVerse=selectedRefs.includes(ref)?ref:selectedRefs[selectedRefs.length-1];
  $("verses").querySelectorAll(".verse").forEach(x=>x.classList.toggle("selected",selectedRefs.includes(x.dataset.ref)));
  $("verses").querySelectorAll(".verse-tools").forEach(x=>x.remove());
  let tools=document.createElement("span");tools.className="verse-tools";

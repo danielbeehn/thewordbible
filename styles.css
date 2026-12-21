@@ -36,7 +36,15 @@ body.dark{--bg:#1d211e;--paper:#262c27;--ink:#e6e8df;--muted:#a0a69b;--line:#394
 .verse.highlight-first{border-radius:5px 0 0 5px!important}
 .verse.highlight-middle{border-radius:0!important}
 .verse.highlight-last{border-radius:0 5px 5px 0!important}
-.note-popover{position:absolute;z-index:30;left:0;top:calc(100% + 8px);display:block;width:min(330px,78vw);padding:13px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif;white-space:normal;text-align:left;box-shadow:0 8px 24px rgba(35,39,30,.16)}
-.note-popover:before{content:"";position:absolute;left:15px;top:-6px;width:10px;height:10px;background:var(--paper);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
-.note-popover .inline-note-text{display:block}
-.note-popover .inline-note-actions{display:flex;gap:8px;margin-top:10px}
+.note-modal-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:22px;background:rgba(24,30,25,.48);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);white-space:normal}
+.note-modal{display:block;width:min(460px,100%);max-height:min(78vh,620px);overflow:auto;padding:22px 24px 20px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif;text-align:left;white-space:normal;box-shadow:0 22px 70px rgba(0,0,0,.24);animation:noteModalIn .16s ease-out}
+@keyframes noteModalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.note-modal-head{display:flex;align-items:center;justify-content:space-between}
+.note-modal-head .inline-note-label{margin:0}
+.note-modal-x{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted);font-size:20px;line-height:1}
+.note-modal-reference{display:block;margin:13px 0 9px;color:var(--accent);font-size:11px;font-weight:700}
+.note-modal .inline-note-text{display:block;color:var(--ink);font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.note-modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.note-modal-actions .mini-tool{padding:7px 10px;font-size:11px}
+.note-modal-actions .note-delete{color:#a34f49;border-color:#e6c9c5}
+@media(max-width:520px){.note-modal{padding:19px;border-radius:12px}.note-modal-actions{justify-content:stretch}.note-modal-actions button{flex:1}}

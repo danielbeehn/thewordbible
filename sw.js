@@ -1,4 +1,4 @@
-const CACHE="the-word-v6";
+const CACHE="the-word-v7";
 const CORE=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./icon.svg","./data/bible.json"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));

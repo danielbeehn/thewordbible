@@ -73,3 +73,9 @@ Existing study data remains in this browser's local storage. Export a backup bef
 ## Version 6 additions
 - Verse notes now open in a small popover attached to the note indicator, instead of expanding inline with the Scripture text. The popover includes Edit note and Close actions.
 - Consecutive verses with the same highlight color are rendered as a connected highlight run, with rounded ends rather than separate rounded blocks.
+
+
+### Version 7 updates
+- Verse notes now open in a centered modal with a dimmed, lightly blurred backdrop. Click outside the modal or use Close to dismiss it.
+- Notes can be deleted directly from the note modal.
+- Clicking an already-selected verse deselects it; this also works when removing one verse from a multi-verse selection.
