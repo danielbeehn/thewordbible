@@ -79,3 +79,8 @@ Existing study data remains in this browser's local storage. Export a backup bef
 - Verse notes now open in a centered modal with a dimmed, lightly blurred backdrop. Click outside the modal or use Close to dismiss it.
 - Notes can be deleted directly from the note modal.
 - Clicking an already-selected verse deselects it; this also works when removing one verse from a multi-verse selection.
+
+
+### Version 8 updates
+- Selected-verse actions now appear in a fixed toolbar at the bottom of the window, outside the Scripture text, so the reading layout does not reflow when selecting verses.
+- The toolbar adapts to smaller screens and keeps the highlight color menu attached to the toolbar.

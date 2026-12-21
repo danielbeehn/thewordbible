@@ -56,7 +56,7 @@ function selectVerse(el,event,preserveSelection=false){
    selectedRefs=selectedRefs.filter(x=>x!==ref);
    selectedVerse=selectedRefs.length?selectedRefs[selectedRefs.length-1]:null;
    selectionAnchor=selectedVerse;
-   $("verses").querySelectorAll(".verse-tools").forEach(x=>x.remove());
+   $("selectionToolbar").classList.add("hidden");$("selectionToolbar").innerHTML="";
    $("verses").querySelectorAll(".verse").forEach(x=>x.classList.toggle("selected",selectedRefs.includes(x.dataset.ref)));
    if(!selectedRefs.length)return;
    let remaining=document.querySelector(`[data-ref="${CSS.escape(selectedVerse)}"]`);
@@ -69,16 +69,13 @@ function selectVerse(el,event,preserveSelection=false){
  }else if(event&&(event.ctrlKey||event.metaKey)){
    selectedRefs=selectedRefs.includes(ref)?selectedRefs.filter(x=>x!==ref):[...selectedRefs,ref];
    selectionAnchor=selectedRefs.length?ref:null;
-   if(!selectedRefs.length){selectedVerse=null;$("verses").querySelectorAll(".verse-tools").forEach(x=>x.remove());$("verses").querySelectorAll(".verse").forEach(x=>x.classList.remove("selected"));return;}
+   if(!selectedRefs.length){selectedVerse=null;$("selectionToolbar").classList.add("hidden");$("selectionToolbar").innerHTML="";$("verses").querySelectorAll(".verse").forEach(x=>x.classList.remove("selected"));return;}
  }else{selectedRefs=[ref];selectionAnchor=ref}
  selectedVerse=selectedRefs.includes(ref)?ref:selectedRefs[selectedRefs.length-1];
  $("verses").querySelectorAll(".verse").forEach(x=>x.classList.toggle("selected",selectedRefs.includes(x.dataset.ref)));
- $("verses").querySelectorAll(".verse-tools").forEach(x=>x.remove());
- let tools=document.createElement("span");tools.className="verse-tools";
- tools.innerHTML=`<span class="selection-count">${selectedRefs.length} selected</span><button class="mini-tool" data-action="note">✎ Note</button><button class="mini-tool" data-action="bookmark">${bookmarks.includes(ref)?"◆ Saved":"◇ Save"}</button><button class="mini-tool" data-action="highlight">▰ Highlight ▾</button><button class="mini-tool" data-action="copy">Copy</button><span class="highlight-menu hidden"><button class="color-choice yellow" data-color="yellow">Yellow</button><button class="color-choice green" data-color="green">Green</button><button class="color-choice blue" data-color="blue">Blue</button><button class="color-choice pink" data-color="pink">Pink</button><button class="color-choice remove-color" data-color="">Remove highlight</button></span>`;
- el.appendChild(tools);
- tools.querySelector('[data-action="note"]').onclick=e=>{e.stopPropagation();openNote(ref,notes.find(x=>x.ref===ref)?.text||"")};
- tools.querySelector('[data-action="bookmark"]').onclick=e=>{e.stopPropagation();toggleBookmark(ref)};
+ let tools=$("selectionToolbar");tools.classList.remove("hidden");tools.innerHTML=`<span class="selection-count">${selectedRefs.length} selected</span><button class="mini-tool" data-action="note">✎ Note</button><button class="mini-tool" data-action="bookmark">${bookmarks.includes(selectedVerse)?"◆ Saved":"◇ Save"}</button><button class="mini-tool" data-action="highlight">▰ Highlight ▾</button><button class="mini-tool" data-action="copy">Copy</button><span class="highlight-menu hidden"><button class="color-choice yellow" data-color="yellow">Yellow</button><button class="color-choice green" data-color="green">Green</button><button class="color-choice blue" data-color="blue">Blue</button><button class="color-choice pink" data-color="pink">Pink</button><button class="color-choice remove-color" data-color="">Remove highlight</button></span>`;
+ tools.querySelector('[data-action="note"]').onclick=e=>{e.stopPropagation();let target=selectedVerse||ref;openNote(target,notes.find(x=>x.ref===target)?.text||"")};
+ tools.querySelector('[data-action="bookmark"]').onclick=e=>{e.stopPropagation();toggleBookmark(selectedVerse||ref)};
  tools.querySelector('[data-action="highlight"]').onclick=e=>{e.stopPropagation();tools.querySelector(".highlight-menu").classList.toggle("hidden")};
  tools.querySelector('[data-action="copy"]').onclick=e=>{e.stopPropagation();let text=selectedRefs.map(r=>{let n=+r.split(":").pop();return `${r} — ${ch.verses[n-1]}`}).join("\n");navigator.clipboard?.writeText(text).then(()=>toast("Selected verses copied")).catch(()=>toast("Clipboard unavailable"))};
  tools.querySelectorAll("[data-color]").forEach(b=>b.onclick=e=>{e.stopPropagation();applyHighlight(b.dataset.color)});

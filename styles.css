@@ -48,3 +48,12 @@ body.dark{--bg:#1d211e;--paper:#262c27;--ink:#e6e8df;--muted:#a0a69b;--line:#394
 .note-modal-actions .mini-tool{padding:7px 10px;font-size:11px}
 .note-modal-actions .note-delete{color:#a34f49;border-color:#e6c9c5}
 @media(max-width:520px){.note-modal{padding:19px;border-radius:12px}.note-modal-actions{justify-content:stretch}.note-modal-actions button{flex:1}}
+
+/* Version 8: selected-verse actions live in a fixed bottom toolbar, outside the reading text. */
+.selection-toolbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;max-width:min(900px,calc(100vw - 28px));padding:11px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 35px rgba(25,32,25,.18);font-family:'DM Sans',Arial,sans-serif}
+.selection-toolbar .selection-count{font-size:11px;color:var(--muted);padding:0 6px;white-space:nowrap}
+.selection-toolbar .mini-tool{padding:7px 10px;font-size:11px;white-space:nowrap}
+.selection-toolbar .highlight-menu{position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 32px)}
+.selection-toolbar .highlight-menu.hidden{display:none!important}
+body.dark .selection-toolbar{background:#262c27;border-color:var(--line);box-shadow:0 10px 35px rgba(0,0,0,.4)}
+@media(max-width:520px){.selection-toolbar{bottom:calc(10px + env(safe-area-inset-bottom));gap:5px;padding:9px 8px}.selection-toolbar .selection-count{width:100%;text-align:center}.selection-toolbar .mini-tool{padding:7px 8px;font-size:10px}}
