@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ef">
+<meta name="description" content="A quiet, offline Bible reading and study app.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<title>The Word — Bible Reader</title>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">✦</div><div><div class="brand-name">THE WORD</div><div class="brand-sub">A personal Bible study</div></div></div>
+    <div class="side-actions">
+      <button class="side-action active" data-view="read"><span>▤</span> Read Scripture</button>
+      <button class="side-action" data-view="notes"><span>✎</span> My Notes <span class="count" id="noteCount">0</span></button>
+      <button class="side-action" data-view="bookmarks"><span>◇</span> Bookmarks</button>
+      <button class="side-action" data-view="highlights"><span>▰</span> Highlights</button>
+      <button class="side-action" data-view="plan"><span>◷</span> Reading Plan</button>
+      <button class="side-action" data-view="notebooks"><span>▣</span> Notebooks</button>
+      <button class="side-action" data-view="compare"><span>⇄</span> Compare Passages</button>
+      <button class="side-action" data-view="backup"><span>↧</span> Backup & Restore</button>
+      <button class="side-action" data-view="library"><span>▦</span> Study Library</button>
+      <button class="side-action" data-view="collections"><span>◇</span> Scripture Collections</button>
+      <button class="side-action" data-view="outlines"><span>☷</span> Study Outlines</button>
+    </div>
+    <div class="sidebar-label">OLD TESTAMENT</div>
+    <div class="book-list" id="oldBooks"></div>
+    <div class="sidebar-label new-label">NEW TESTAMENT</div>
+    <div class="book-list" id="newBooks"></div>
+    <div class="sidebar-bottom"><span class="offline-dot"></span><span id="offlineLabel">Ready for offline use</span></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn mobile-menu" id="menuBtn" aria-label="Open navigation">☰</button>
+      <div class="crumb" id="breadcrumb">Old Testament <span>/</span> Genesis <span>/</span> Chapter 1</div>
+      <div class="top-actions">
+        <button class="icon-btn" id="searchBtn" title="Search Bible (/)">⌕</button>
+        <button class="icon-btn" id="fontBtn" title="Reading settings">Aa</button>
+        <button class="icon-btn" id="themeBtn" title="Toggle theme">◐</button>
+      </div>
+    </header>
+    <section class="reader-view" id="readerView">
+      <div class="reader-toolbar">
+        <div><div class="eyebrow" id="testamentLabel">OLD TESTAMENT</div><h1 id="chapterTitle">Genesis <span>1</span></h1></div>
+        <div class="chapter-controls">
+          <select id="bookSelect" aria-label="Select book"></select>
+          <select id="chapterSelect" aria-label="Select chapter"></select>
+        </div>
+      </div>
+      <div class="reading-width">
+        <div class="chapter-nav">
+          <button id="prevChapter" class="text-btn">← Previous</button>
+          <span id="chapterPosition" class="muted"></span>
+          <button id="nextChapter" class="text-btn">Next →</button>
+        </div>
+        <div id="verses" class="verses"></div>
+        <div class="chapter-nav bottom-nav">
+          <button id="prevChapterBottom" class="text-btn">← Previous chapter</button>
+          <button id="nextChapterBottom" class="text-btn">Next chapter →</button>
+        </div>
+      </div>
+    </section>
+    <section class="workspace-view hidden" id="workspaceView">
+      <div class="workspace-head"><div><div class="eyebrow" id="workspaceEyebrow">YOUR STUDY</div><h1 id="workspaceTitle">My Notes</h1></div><button class="primary-btn" id="newNoteBtn">＋ New note</button></div>
+      <div id="workspaceContent"></div>
+    </section>
+    <footer class="app-footer">Scripture text from your supplied Bible files <span>·</span> Your study data stays on this device</footer>
+  </main>
+</div>
+<div class="overlay hidden" id="searchOverlay">
+  <div class="search-dialog">
+    <div class="search-head"><div class="search-title">Search Scripture</div><button class="icon-btn" id="closeSearch">×</button></div>
+    <div class="search-input-wrap"><span>⌕</span><input id="searchInput" placeholder="Search words or phrases…" autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="search-hint">Search across all 66 books of the Bible.</div>
+    <div id="searchResults" class="search-results"></div>
+  </div>
+</div>
+<div class="overlay hidden" id="noteOverlay">
+  <div class="note-dialog">
+    <div class="dialog-head"><div><div class="eyebrow">PERSONAL STUDY</div><h2 id="noteDialogTitle">Add a note</h2></div><button class="icon-btn" id="closeNote">×</button></div>
+    <label class="field-label" for="noteReference">Reference</label><input id="noteReference" class="field" placeholder="e.g. Genesis 1:1">
+    <label class="field-label" for="noteNotebook">Notebook</label><input id="noteNotebook" class="field" placeholder="General study">
+    <label class="field-label" for="noteText">Your note</label><textarea id="noteText" class="field note-area" placeholder="Write your thoughts, observations, or questions…"></textarea>
+    <div class="dialog-actions"><button class="text-btn" id="cancelNote">Cancel</button><button class="primary-btn" id="saveNote">Save note</button></div>
+  </div>
+</div>
+<div class="overlay hidden" id="editorOverlay">
+  <div class="note-dialog">
+    <div class="dialog-head"><div><div class="eyebrow" id="editorEyebrow">STUDY LIBRARY</div><h2 id="editorTitle">New study</h2></div><button class="icon-btn" id="closeEditor">×</button></div>
+    <label class="field-label" for="editorName">Title</label><input id="editorName" class="field" placeholder="Give this study a title">
+    <label class="field-label" for="editorCategory">Category / Topic</label><input id="editorCategory" class="field" placeholder="e.g. Prayer, Faith, Discipleship">
+    <label class="field-label" for="editorRefs">Scripture references</label><textarea id="editorRefs" class="field" rows="3" placeholder="One reference per line, e.g. John 3:16"></textarea>
+    <label class="field-label" for="editorBody">Study content / Outline</label><textarea id="editorBody" class="field note-area" placeholder="Write your observations, questions, outline, and applications…"></textarea>
+    <div class="dialog-actions"><button class="text-btn" id="cancelEditor">Cancel</button><button class="primary-btn" id="saveEditor">Save</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,17 @@
+{
+  "name": "The Word \u2014 Bible Reader",
+  "short_name": "The Word",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#f6f4ef",
+  "description": "An offline Bible reading and study app.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
