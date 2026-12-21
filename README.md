@@ -68,3 +68,8 @@ Existing study data remains in this browser's local storage. Export a backup bef
 - The selection toolbar includes a Highlight menu with yellow, green, blue, and pink options, plus Remove highlight. The chosen action applies to every selected verse.
 - Verses with saved notes display a note indicator. Click it to expand the note inline in the chapter, with Edit note and Close actions.
 - Existing notes and highlights continue using the same local browser storage keys as earlier versions.
+
+
+## Version 6 additions
+- Verse notes now open in a small popover attached to the note indicator, instead of expanding inline with the Scripture text. The popover includes Edit note and Close actions.
+- Consecutive verses with the same highlight color are rendered as a connected highlight run, with rounded ends rather than separate rounded blocks.

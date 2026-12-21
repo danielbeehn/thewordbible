@@ -27,3 +27,16 @@ body.dark{--bg:#1d211e;--paper:#262c27;--ink:#e6e8df;--muted:#a0a69b;--line:#394
 .inline-note-label{display:block;margin-bottom:5px;color:var(--accent);font-size:9px;font-weight:700;letter-spacing:.12em}
 .inline-note-text{display:block;color:var(--ink);font-size:12px;line-height:1.6;white-space:pre-wrap}
 .inline-note-actions{display:flex;gap:12px;margin-top:8px}
+
+
+/* Version 6: verse-note popovers and connected highlight runs */
+.verse{padding-right:0}
+.verse.highlight-yellow,.verse.highlight-green,.verse.highlight-blue,.verse.highlight-pink{border-radius:0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.verse.highlight-single{border-radius:5px!important}
+.verse.highlight-first{border-radius:5px 0 0 5px!important}
+.verse.highlight-middle{border-radius:0!important}
+.verse.highlight-last{border-radius:0 5px 5px 0!important}
+.note-popover{position:absolute;z-index:30;left:0;top:calc(100% + 8px);display:block;width:min(330px,78vw);padding:13px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif;white-space:normal;text-align:left;box-shadow:0 8px 24px rgba(35,39,30,.16)}
+.note-popover:before{content:"";position:absolute;left:15px;top:-6px;width:10px;height:10px;background:var(--paper);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.note-popover .inline-note-text{display:block}
+.note-popover .inline-note-actions{display:flex;gap:8px;margin-top:10px}
