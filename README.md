@@ -61,3 +61,10 @@ Open the app once while online/local server is running. The service worker cache
 - Compare Passages now displays verse ranges and includes a direct link back to the reader.
 
 Existing study data remains in this browser's local storage. Export a backup before clearing browser data or moving to another device.
+
+
+## Version 5 additions
+- Click a verse to select it; Shift-click selects a continuous range; Ctrl-click (Windows/Linux) or Command-click (Mac) adds or removes individual verses from the selection.
+- The selection toolbar includes a Highlight menu with yellow, green, blue, and pink options, plus Remove highlight. The chosen action applies to every selected verse.
+- Verses with saved notes display a note indicator. Click it to expand the note inline in the chapter, with Edit note and Close actions.
+- Existing notes and highlights continue using the same local browser storage keys as earlier versions.

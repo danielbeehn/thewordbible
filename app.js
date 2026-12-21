@@ -1,4 +1,4 @@
-let BIBLE=[], bookIndex=0, chapterIndex=0, view="read", selectedVerse=null, editingNoteId=null;
+let BIBLE=[], bookIndex=0, chapterIndex=0, view="read", selectedVerse=null, selectedRefs=[], selectionAnchor=null, inlineNoteRef=null, editingNoteId=null;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem("theword_"+k))??d}catch{return d}},set(k,v){localStorage.setItem("theword_"+k,JSON.stringify(v))}};
 let notes=store.get("notes",[]), bookmarks=store.get("bookmarks",[]), highlights=store.get("highlights",{}), recent=store.get("recent",[]);
@@ -38,22 +38,54 @@ function renderChapter(){let book=BIBLE[bookIndex],ch=book.chapters[chapterIndex
 $("bookSelect").value=bookIndex;$("chapterSelect").innerHTML=book.chapters.map((c,i)=>`<option value="${i}">${c.number}</option>`).join("");$("chapterSelect").value=chapterIndex;
 let isOld=bookIndex<39;$("testamentLabel").textContent=isOld?"OLD TESTAMENT":"NEW TESTAMENT";$("chapterTitle").innerHTML=`${esc(book.name)} <span>${ch.number}</span>`;$("breadcrumb").innerHTML=`${isOld?"Old Testament":"New Testament"} <span>/</span> ${esc(book.name)} <span>/</span> Chapter ${ch.number}`;
 $("chapterPosition").textContent=`${ch.number} of ${book.chapters.length}`;$("prevChapter").disabled=$("prevChapterBottom").disabled=bookIndex===0&&chapterIndex===0;$("nextChapter").disabled=$("nextChapterBottom").disabled=bookIndex===BIBLE.length-1&&chapterIndex===book.chapters.length-1;
-$("verses").innerHTML=ch.verses.map((v,i)=>{let ref=`${book.name} ${ch.number}:${i+1}`,hl=highlights[ref]||"";return `<span class="verse ${hl?`highlight-${hl}`:""}" data-verse="${i+1}" data-ref="${esc(ref)}"><sup class="verse-num">${i+1}</sup>${esc(v)}</span> `}).join("");
-$("verses").querySelectorAll(".verse").forEach(el=>el.onclick=()=>selectVerse(el));
+$("verses").innerHTML=ch.verses.map((v,i)=>{let ref=`${book.name} ${ch.number}:${i+1}`,hl=highlights[ref]||"",note=notes.find(x=>x.ref===ref),expanded=inlineNoteRef===ref;return `<span class="verse ${hl?`highlight-${hl}`:""} ${selectedRefs.includes(ref)?"selected":""}" data-verse="${i+1}" data-ref="${esc(ref)}"><sup class="verse-num">${i+1}</sup>${esc(v)}${note?`<button type="button" class="note-indicator" data-note-toggle="${esc(ref)}" title="View verse note" aria-label="View note for ${esc(ref)}">✎</button>`:""}${expanded&&note?`<span class="inline-note"><span class="inline-note-label">YOUR NOTE</span><span class="inline-note-text">${esc(note.text)}</span><span class="inline-note-actions"><button type="button" class="mini-tool" data-note-edit="${esc(note.id)}">Edit note</button><button type="button" class="mini-tool" data-note-close="${esc(ref)}">Close</button></span></span>`:""}</span> `}).join("");
+$("verses").querySelectorAll(".verse").forEach(el=>el.addEventListener("click",e=>{if(e.target.closest("button"))return;selectVerse(el,e)}));
+$("verses").querySelectorAll("[data-note-toggle]").forEach(b=>b.onclick=e=>{e.stopPropagation();inlineNoteRef=inlineNoteRef===b.dataset.noteToggle?null:b.dataset.noteToggle;renderChapter()});
+$("verses").querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=e=>{e.stopPropagation();let n=notes.find(x=>x.id===b.dataset.noteEdit);if(n)openNote(n.ref,n.text)});
+$("verses").querySelectorAll("[data-note-close]").forEach(b=>b.onclick=e=>{e.stopPropagation();inlineNoteRef=null;renderChapter()});
 document.querySelectorAll(".book-link").forEach(b=>b.classList.toggle("active",+b.dataset.book===bookIndex));
 store.set("position",{book:bookIndex,chapter:chapterIndex});recent.unshift({book:bookIndex,chapter:chapterIndex});recent=recent.filter((x,i,a)=>a.findIndex(y=>y.book===x.book&&y.chapter===x.chapter)===i).slice(0,12);store.set("recent",recent);
 }
-function move(dir){let b=bookIndex,c=chapterIndex+dir;if(c<0){if(b===0)return;b--;c=BIBLE[b].chapters.length-1}else if(c>=BIBLE[b].chapters.length){if(b===BIBLE.length-1)return;b++;c=0}bookIndex=b;chapterIndex=c;renderChapter();window.scrollTo({top:0,behavior:"smooth"})}
-function selectVerse(el){document.querySelectorAll(".verse.selected").forEach(x=>x.classList.remove("selected"));el.classList.add("selected");let ref=el.dataset.ref;selectedVerse=ref;let n=+el.dataset.verse,book=BIBLE[bookIndex],ch=book.chapters[chapterIndex],text=ch.verses[n-1];
-let old=el.querySelector(".verse-tools");if(old)old.remove();let tools=document.createElement("span");tools.className="verse-tools";
-tools.innerHTML=`<button class="mini-tool" data-action="note">✎ Note</button><button class="mini-tool" data-action="bookmark">${bookmarks.includes(ref)?"◆ Saved":"◇ Save"}</button><button class="mini-tool" data-action="highlight">▰ Mark</button><button class="mini-tool" data-action="copy">Copy</button>`;
-el.appendChild(tools);tools.querySelectorAll("button").forEach(b=>b.onclick=e=>{e.stopPropagation();if(b.dataset.action==="note")openNote(ref,notes.find(x=>x.ref===ref)?.text||"");if(b.dataset.action==="bookmark")toggleBookmark(ref);if(b.dataset.action==="highlight")cycleHighlight(ref);if(b.dataset.action==="copy"){navigator.clipboard?.writeText(`${ref} — ${text}`).then(()=>toast("Verse copied")).catch(()=>toast("Clipboard unavailable"))}});
+function move(dir){let b=bookIndex,c=chapterIndex+dir;if(c<0){if(b===0)return;b--;c=BIBLE[b].chapters.length-1}else if(c>=BIBLE[b].chapters.length){if(b===BIBLE.length-1)return;b++;c=0}bookIndex=b;chapterIndex=c;selectedRefs=[];selectedVerse=null;selectionAnchor=null;inlineNoteRef=null;renderChapter();window.scrollTo({top:0,behavior:"smooth"})}
+function selectVerse(el,event,preserveSelection=false){
+ let ref=el.dataset.ref,number=+el.dataset.verse,book=BIBLE[bookIndex],ch=book.chapters[chapterIndex];
+ if(preserveSelection){/* retain the current multi-verse selection */}
+ else if(event?.shiftKey&&selectionAnchor){
+   let anchorEl=document.querySelector(`[data-ref="${CSS.escape(selectionAnchor)}"]`),anchor=anchorEl?+anchorEl.dataset.verse:number;
+   let lo=Math.min(anchor,number),hi=Math.max(anchor,number);
+   selectedRefs=Array.from({length:hi-lo+1},(_,i)=>`${book.name} ${ch.number}:${lo+i}`);
+ }else if(event&&(event.ctrlKey||event.metaKey)){
+   selectedRefs=selectedRefs.includes(ref)?selectedRefs.filter(x=>x!==ref):[...selectedRefs,ref];
+   selectionAnchor=ref;
+ }else{selectedRefs=[ref];selectionAnchor=ref}
+ selectedVerse=ref;
+ $("verses").querySelectorAll(".verse").forEach(x=>x.classList.toggle("selected",selectedRefs.includes(x.dataset.ref)));
+ $("verses").querySelectorAll(".verse-tools").forEach(x=>x.remove());
+ let tools=document.createElement("span");tools.className="verse-tools";
+ tools.innerHTML=`<span class="selection-count">${selectedRefs.length} selected</span><button class="mini-tool" data-action="note">✎ Note</button><button class="mini-tool" data-action="bookmark">${bookmarks.includes(ref)?"◆ Saved":"◇ Save"}</button><button class="mini-tool" data-action="highlight">▰ Highlight ▾</button><button class="mini-tool" data-action="copy">Copy</button><span class="highlight-menu hidden"><button class="color-choice yellow" data-color="yellow">Yellow</button><button class="color-choice green" data-color="green">Green</button><button class="color-choice blue" data-color="blue">Blue</button><button class="color-choice pink" data-color="pink">Pink</button><button class="color-choice remove-color" data-color="">Remove highlight</button></span>`;
+ el.appendChild(tools);
+ tools.querySelector('[data-action="note"]').onclick=e=>{e.stopPropagation();openNote(ref,notes.find(x=>x.ref===ref)?.text||"")};
+ tools.querySelector('[data-action="bookmark"]').onclick=e=>{e.stopPropagation();toggleBookmark(ref)};
+ tools.querySelector('[data-action="highlight"]').onclick=e=>{e.stopPropagation();tools.querySelector(".highlight-menu").classList.toggle("hidden")};
+ tools.querySelector('[data-action="copy"]').onclick=e=>{e.stopPropagation();let text=selectedRefs.map(r=>{let n=+r.split(":").pop();return `${r} — ${ch.verses[n-1]}`}).join("\n");navigator.clipboard?.writeText(text).then(()=>toast("Selected verses copied")).catch(()=>toast("Clipboard unavailable"))};
+ tools.querySelectorAll("[data-color]").forEach(b=>b.onclick=e=>{e.stopPropagation();applyHighlight(b.dataset.color)});
 }
-function toggleBookmark(ref){bookmarks=bookmarks.includes(ref)?bookmarks.filter(x=>x!==ref):[...bookmarks,ref];store.set("bookmarks",bookmarks);toast(bookmarks.includes(ref)?"Bookmark saved":"Bookmark removed");if(view==="bookmarks")showWorkspace();if(selectedVerse===ref){let el=document.querySelector(`[data-ref="${CSS.escape(ref)}"]`);if(el)selectVerse(el)}}
-function cycleHighlight(ref){let order=["","yellow","green","blue","pink"],cur=highlights[ref]||"",next=order[(order.indexOf(cur)+1)%order.length];if(next)highlights[ref]=next;else delete highlights[ref];store.set("highlights",highlights);renderChapter();toast(next?`Highlighted ${next}`:"Highlight removed")}
+function applyHighlight(color){
+ if(!selectedRefs.length)return;
+ let refs=[...selectedRefs],lastRef=selectedVerse;
+ refs.forEach(ref=>{if(color)highlights[ref]=color;else delete highlights[ref]});
+ store.set("highlights",highlights);
+ let count=refs.length;
+ renderChapter();
+ selectedRefs=refs;selectedVerse=lastRef;
+ let last=document.querySelector(`[data-ref="${CSS.escape(lastRef)}"]`);
+ if(last)selectVerse(last,{},true);
+ toast(color?`${count} verse${count===1?"":"s"} highlighted ${color}`:`Highlight removed from ${count} verse${count===1?"":"s"}`);
+}
+function toggleBookmark(ref){bookmarks=bookmarks.includes(ref)?bookmarks.filter(x=>x!==ref):[...bookmarks,ref];store.set("bookmarks",bookmarks);toast(bookmarks.includes(ref)?"Bookmark saved":"Bookmark removed");if(view==="bookmarks")showWorkspace();if(selectedVerse===ref){let el=document.querySelector(`[data-ref="${CSS.escape(ref)}"]`);if(el)selectVerse(el,{})}}
 function openNote(ref,text){editingNoteId=notes.find(x=>x.ref===ref)?.id||null;let existing=notes.find(x=>x.id===editingNoteId);$("noteDialogTitle").textContent=editingNoteId?"Edit note":"Add a note";$("noteReference").value=ref;$("noteNotebook").value=existing?.notebook||"General study";$("noteText").value=text;$("noteOverlay").classList.remove("hidden");setTimeout(()=>$("noteText").focus(),50)}
 function closeNote(){$("noteOverlay").classList.add("hidden")}
-function saveNote(){let ref=$("noteReference").value.trim(),text=$("noteText").value.trim();if(!text){toast("Write something before saving");return}let notebook=$("noteNotebook").value.trim()||"General study";if(editingNoteId){let n=notes.find(x=>x.id===editingNoteId);if(n){n.ref=ref;n.text=text;n.notebook=notebook;n.updated=Date.now()}}else notes.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ref,text,notebook,updated:Date.now()});store.set("notes",notes);updateCounts();closeNote();toast("Note saved");if(view==="notes")showWorkspace();if(view==="notebookDetail")showNotebook($("workspaceTitle").textContent)}
+function saveNote(){let ref=$("noteReference").value.trim(),text=$("noteText").value.trim();if(!text){toast("Write something before saving");return}let notebook=$("noteNotebook").value.trim()||"General study";if(editingNoteId){let n=notes.find(x=>x.id===editingNoteId);if(n){n.ref=ref;n.text=text;n.notebook=notebook;n.updated=Date.now()}}else notes.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ref,text,notebook,updated:Date.now()});store.set("notes",notes);updateCounts();closeNote();toast("Note saved");if(view==="notes")showWorkspace();if(view==="notebookDetail")showNotebook($("workspaceTitle").textContent);if(view==="read")renderChapter()}
 function updateCounts(){$("noteCount").textContent=notes.length}
 function showReader(){$("readerView").classList.remove("hidden");$("workspaceView").classList.add("hidden")}
 function showWorkspace(){ $("readerView").classList.add("hidden");$("workspaceView").classList.remove("hidden");let title={notebookDetail:"Notebook",notes:"My Notes",bookmarks:"Bookmarks",highlights:"Highlights",plan:"Reading Plan",notebooks:"Study Notebooks",compare:"Compare Passages",backup:"Backup & Restore",library:"Study Library",collections:"Scripture Collections",outlines:"Study Outlines"}[view]||"Your Study";$("workspaceTitle").textContent=title;$("workspaceEyebrow").textContent="YOUR STUDY";$("newNoteBtn").style.display=["notes","notebooks","library","collections","outlines"].includes(view)?"":"none";
